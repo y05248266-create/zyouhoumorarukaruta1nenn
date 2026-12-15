@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>情報モラルとネットの仕組み - 中学校1年生 技術科Web教材</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome アイコン -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap');
+
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow-x: hidden;
+            line-height: 1.7;
+            touch-action: manipulation;
+        }
+
+        /* ふりがな（ルビ） */
+        ruby rt {
+            font-size: 0.65em;
+            color: #2563eb;
+            font-weight: 700;
+        }
+
+        /* カスタムスクロールバー */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #2563eb; }
+
+        /* スライド遷移 */
+        .slide-container { transition: opacity 0.25s ease-in-out, transform 0.25s ease-in-out; }
+        .slide-active { opacity: 1; transform: translateY(0); }
+
+        /* SVGアニメーション */
+        @keyframes pulse-glow {
+            0%, 100% { opacity: 0.55; transform: scale(0.96); }
+            50% { opacity: 1; transform: scale(1.06); }
+        }
+        .animate-glow { transform-origin: center; animation: pulse-glow 1.8s infinite ease-in-out; }
+
+        @keyframes float-slow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+        }
+        .animate-float { animation: float-slow 3s infinite ease-in-out; }
+
+        @keyframes flow-dash {
+            to { stroke-dashoffset: -24; }
+        }
+        .animate-flow {
+            stroke-dasharray: 8 4;
+            animation: flow-dash 0.8s linear infinite;
+        }
+
+        button, select, a { touch-action: manipulation; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between relative bg-slate-50 text-slate-900">
+
+    <!-- ==================== 固定ヘッダー（右上コンパクト配置） ==================== -->
+    <header class="bg-white/95 backdrop-blur border-b border-slate-200 sticky top-0 z-40 px-3 sm:px-4 pt-1 pb-2 shadow-sm">
+        <!-- 上部著作権表示（薄く配置） -->
+        <div class="max-w-7xl mx-auto flex justify-end">
+            <span class="text-[10px] tracking-wider text-slate-400/70 font-medium select-none">© t-suzuki</span>
+        </div>
+
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
+            <!-- 左：タイトル -->
+            <div class="flex items-center space-x-2.5 min-w-0">
+                <div class="bg-blue-600 text-white p-2 rounded-xl shadow-sm flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-shield-halved text-base sm:text-lg"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-sm sm:text-lg lg:text-xl font-black tracking-tight text-slate-900 flex items-center gap-2 truncate">
+                        <span class="truncate"><ruby>情報<rt>じょうほう</rt></ruby>モラルとネットの<ruby>仕組<rt>しく</rt></ruby>み（<ruby>検索<rt>けんさく</rt></ruby>・<ruby>投稿<rt>とうこう</rt></ruby>・SNSの<ruby>注意点<rt>ちゅういてん</rt></ruby>）</span>
+                        <span class="text-[11px] bg-blue-100 text-blue-800 border border-blue-200 px-2 py-0.5 rounded-full font-bold hidden xl:inline-block shrink-0">中学校 技術科Web教材</span>
+                    </h1>
+                </div>
+            </div>
+
+            <!-- 右上：コンパクトなスライド目次バナー ＆ 全画面ボタン -->
+            <div class="flex items-center space-x-1.5 shrink-0">
+                <select id="slide-select" aria-label="スライド目次" class="bg-slate-100 border border-slate-300 text-xs sm:text-sm font-bold rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer shadow-xs max-w-[165px] sm:max-w-[250px] md:max-w-[310px] truncate">
+                    <option value="0">1. タイトル ＆ 今日の流れ</option>
+                    <option value="1">2. 【学習目標】今日できるようになること</option>
+                    <option value="2">3. 【基本】情報モラルとネットの3つの特徴</option>
+                    <option value="3">4. 【仕組み①】ネット検索と写真投稿の注意点</option>
+                    <option value="4">5. 【仕組み②】SNSの落とし穴と学ぶメリット</option>
+                    <option value="5">6. 【理解度チェック】確認4択クイズ</option>
+                    <option value="6">7. 【まとめ】今日の振り返りチェック</option>
+                </select>
+
+                <button id="fullscreen-btn" title="全画面表示の切替" class="bg-slate-100 hover:bg-slate-200 active:bg-slate-300 px-2.5 py-1.5 rounded-lg border border-slate-300 text-slate-700 font-bold transition flex items-center gap-1 shrink-0">
+                    <i class="fa-solid fa-expand text-xs sm:text-sm"></i>
+                    <span class="text-xs hidden sm:inline">全画面</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== メインコンテンツ領域 (全7スライド) ==================== -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 py-5 flex flex-col justify-center">
+
+        <!-- ===== SLIDE 01 / 07: タイトル & 今日の流れ ===== -->
+        <section id="slide-0" class="slide-container hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-md space-y-6">
+                <div class="border-b border-slate-200 pb-3 flex items-center justify-between">
+                    <span class="text-blue-600 font-bold tracking-wider text-sm md:text-base">SLIDE 01 / 07</span>
+                    <span class="bg-blue-50 text-blue-700 border border-blue-200 text-xs md:text-sm px-3 py-1 rounded-full font-bold">はじまり</span>
+                </div>
+
+                <div class="grid md:grid-cols-5 gap-6 items-center py-2">
+                    <div class="md:col-span-3 space-y-3 text-center md:text-left">
+                        <div class="inline-block bg-sky-100 text-sky-900 border border-sky-300 text-xs md:text-sm font-bold px-3.5 py-1 rounded-full">
+                            中学校 技術科・最初の授業
+                        </div>
+                        <h2 class="text-3xl md:text-4xl font-black text-slate-900 tracking-tight leading-tight">
+                            <ruby>情報<rt>じょうほう</rt></ruby>モラルを学ぼう！<br class="hidden sm:inline"><ruby>検索<rt>けんさく</rt></ruby>・<ruby>投稿<rt>とうこう</rt></ruby>・SNSの<ruby>仕組<rt>しく</rt></ruby>みと<ruby>注意点<rt>ちゅういてん</rt></ruby>
+                        </h2>
+                        <p class="text-slate-700 text-base md:text-lg font-medium">
+                            スマホやパソコンの便利な「よい面（プラス面）」と、気をつけるべき「あぶない面（マイナス面）」の仕組みを知り、<strong>自分や友達を守りながら上手に使いこなす力</strong>を身につけよう！
+                        </p>
+                    </div>
+
+                    <!-- 動くSVGイラスト：ネットワークとプラス面・マイナス面のバランス -->
+                    <div class="md:col-span-2 flex justify-center">
+                        <div class="bg-gradient-to-br from-blue-50 via-sky-50 to-slate-100 border-2 border-blue-300 rounded-2xl p-4 w-full max-w-xs flex flex-col items-center shadow-inner">
+                            <svg viewBox="0 0 260 155" class="w-full h-36 animate-float">
+                                <circle cx="130" cy="75" r="34" fill="#dbeafe" stroke="#2563eb" stroke-width="3"/>
+                                <ellipse cx="130" cy="75" rx="16" ry="34" fill="none" stroke="#3b82f6" stroke-width="1.8"/>
+                                <line x1="96" y1="75" x2="164" y2="75" stroke="#3b82f6" stroke-width="1.8"/>
+                                <text x="130" y="79" text-anchor="middle" font-size="11" font-weight="900" fill="#1e3a8a">ネット</text>
+
+                                <path d="M55,75 L92,75" stroke="#10b981" stroke-width="3" class="animate-flow"/>
+                                <circle cx="38" cy="75" r="22" fill="#ecfdf5" stroke="#10b981" stroke-width="2.5"/>
+                                <text x="38" y="72" text-anchor="middle" font-size="12" font-weight="900" fill="#047857">〇 便利</text>
+                                <text x="38" y="86" text-anchor="middle" font-size="8" font-weight="bold" fill="#065f46">プラス面</text>
+
+                                <path d="M168,75 L205,75" stroke="#f59e0b" stroke-width="3" class="animate-flow"/>
+                                <circle cx="222" cy="75" r="22" fill="#fffbeb" stroke="#f59e0b" stroke-width="2.5" class="animate-glow"/>
+                                <text x="222" y="72" text-anchor="middle" font-size="12" font-weight="900" fill="#b45309">△ 注意</text>
+                                <text x="222" y="86" text-anchor="middle" font-size="8" font-weight="bold" fill="#92400e">マイナス面</text>
+
+                                <circle cx="130" cy="18" r="11" fill="#2563eb"/>
+                                <text x="130" y="22" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">📱</text>
+                                <line x1="130" y1="29" x2="130" y2="41" stroke="#2563eb" stroke-width="2" class="animate-flow"/>
+
+                                <circle cx="130" cy="132" r="11" fill="#2563eb"/>
+                                <text x="130" y="136" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">💻</text>
+                                <line x1="130" y1="109" x2="130" y2="121" stroke="#2563eb" stroke-width="2" class="animate-flow"/>
+                            </svg>
+                            <span class="text-xs font-bold text-slate-800 bg-white px-3 py-1 rounded-full border border-slate-200 shadow-sm">
+                                💡 仕組みを知って「上手に使いこなす」！
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 今日の学習ステップ（全7スライド） -->
+                <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 space-y-3">
+                    <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                        <i class="fa-solid fa-map-location-dot text-blue-600"></i> 今日の学習ステップ（全7スライド）
+                    </h3>
+                    <div class="grid sm:grid-cols-2 gap-3 text-sm font-bold text-slate-700">
+                        <div class="bg-white p-3.5 rounded-xl border border-slate-200 flex items-center gap-3">
+                            <span class="bg-blue-600 text-white w-7 h-7 rounded-full flex items-center justify-center shrink-0">1</span>
+                            <span>情報モラルの基本 ＆ ネットの3つの特徴</span>
+                        </div>
+                        <div class="bg-amber-50 border-2 border-amber-400 text-amber-950 p-3.5 rounded-xl flex items-center gap-3">
+                            <span class="bg-amber-500 text-white w-7 h-7 rounded-full flex items-center justify-center shrink-0">2</span>
+                            <span>🔍 ネット検索と写真投稿の仕組み・注意点</span>
+                        </div>
+                        <div class="bg-amber-50 border-2 border-amber-400 text-amber-950 p-3.5 rounded-xl flex items-center gap-3">
+                            <span class="bg-amber-500 text-white w-7 h-7 rounded-full flex items-center justify-center shrink-0">3</span>
+                            <span>💡 SNSの落とし穴 ＆ 学んでおくと得する理由</span>
+                        </div>
+                        <div class="bg-emerald-600 text-white p-3.5 rounded-xl flex items-center gap-3 shadow-sm">
+                            <span class="bg-white text-emerald-800 w-7 h-7 rounded-full flex items-center justify-center shrink-0">4</span>
+                            <span>✅ 理解度4択クイズ ＆ 今日のまとめ</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== SLIDE 02 / 07: 【学習目標】 ===== -->
+        <section id="slide-1" class="slide-container hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-md space-y-6">
+                <div class="border-b border-slate-200 pb-3 flex items-center justify-between">
+                    <span class="text-blue-600 font-bold tracking-wider text-sm md:text-base">SLIDE 02 / 07</span>
+                    <span class="bg-blue-50 text-blue-700 border border-blue-200 text-xs md:text-sm px-3 py-1 rounded-full font-bold">学習目標</span>
+                </div>
+                <h2 class="text-2xl md:text-3xl font-black text-slate-900 flex items-center gap-3">
+                    <i class="fa-solid fa-bullseye text-blue-600"></i> 今日の学習目標（めあて）
+                </h2>
+
+                <div class="bg-blue-50 border-2 border-blue-300 rounded-2xl p-4 text-center">
+                    <p class="text-base md:text-xl font-black text-blue-950">
+                        🎯 【学習目標】ネットやスマホの<ruby>仕組<rt>しく</rt></ruby>みを知り、<ruby>安全<rt>あんぜん</rt></ruby>に<ruby>上手<rt>じょうず</rt></ruby>に<ruby>使<rt>つか</rt></ruby>いこなせるようになろう！
+                    </p>
+                </div>
+
+                <div class="space-y-4">
+                    <div class="bg-slate-50 p-5 rounded-2xl border-2 border-slate-200 flex items-center space-x-4">
+                        <div class="bg-blue-600 text-white font-black rounded-xl px-4 py-2.5 text-base shrink-0">目標 1</div>
+                        <div class="flex-grow">
+                            <h3 class="font-bold text-lg md:text-xl text-slate-900"><ruby>情報<rt>じょうほう</rt></ruby>モラルの意味と、ネットの3つの<ruby>特徴<rt>とくちょう</rt></ruby>を説明できる</h3>
+                            <p class="text-slate-700 text-sm md:text-base mt-1">機械の対策だけでは防げないトラブルがあることを知り、一人ひとりが気をつけて行動する大切さを理解しよう。</p>
+                        </div>
+                        <div class="hidden sm:flex text-3xl text-blue-600">
+                            <i class="fa-solid fa-scale-balanced"></i>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 p-5 rounded-2xl border-2 border-slate-200 flex items-center space-x-4">
+                        <div class="bg-amber-500 text-white font-black rounded-xl px-4 py-2.5 text-base shrink-0">目標 2</div>
+                        <div class="flex-grow">
+                            <h3 class="font-bold text-lg md:text-xl text-slate-900">検索・投稿・SNSの仕組みと<ruby>注意点<rt>ちゅういてん</rt></ruby>（偏りやデジタルタトゥー）がわかる</h3>
+                            <p class="text-slate-700 text-sm md:text-base mt-1">便利な点（プラス面）と注意すべき点（マイナス面）の両方を知り、トラブルを防ぐコツを身につけよう。</p>
+                        </div>
+                        <div class="hidden sm:flex text-3xl text-amber-500">
+                            <i class="fa-solid fa-user-shield"></i>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 p-5 rounded-2xl border-2 border-slate-200 flex items-center space-x-4">
+                        <div class="bg-emerald-600 text-white font-black rounded-xl px-4 py-2.5 text-base shrink-0">目標 3</div>
+                        <div class="flex-grow">
+                            <h3 class="font-bold text-lg md:text-xl text-slate-900">「自分・友達・みんな」への影響を考え、よい<ruby>態度<rt>たいど</rt></ruby>でネットを使える</h3>
+                            <p class="text-slate-700 text-sm md:text-base mt-1">なぜ学ぶと自分にとって得なのかを理解して、毎日のスマホやタブレット利用に活かそう。</p>
+                        </div>
+                        <div class="hidden sm:flex text-3xl text-emerald-600">
+                            <i class="fa-solid fa-users-rays"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== SLIDE 03 / 07: 【基本】情報モラルとネットの3つの特徴 ===== -->
+        <section id="slide-2" class="slide-container hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-md space-y-4">
+                <div class="border-b border-slate-200 pb-3 flex items-center justify-between">
+                    <span class="text-blue-600 font-bold tracking-wider text-sm md:text-base">SLIDE 03 / 07</span>
+                    <span class="bg-blue-50 text-blue-700 border border-blue-200 text-xs md:text-sm px-3 py-1 rounded-full font-bold">情報モラルとネットの特徴</span>
+                </div>
+                <h2 class="text-xl md:text-3xl font-black text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-microchip text-blue-600"></i> <ruby>情報<rt>じょうほう</rt></ruby>モラルとは？ ＆ ネットの3つの<ruby>特徴<rt>とくちょう</rt></ruby>
+                </h2>
+
+                <div class="grid md:grid-cols-12 gap-5 items-stretch">
+                    <!-- 左：情報モラルと3つの特徴 -->
+                    <div class="md:col-span-7 flex flex-col justify-between space-y-3">
+                        <div class="bg-blue-50 border-2 border-blue-300 rounded-2xl p-4 space-y-1.5">
+                            <span class="bg-blue-600 text-white text-xs font-black px-3 py-0.5 rounded-full">重要キーワード</span>
+                            <h3 class="text-base md:text-lg font-black text-blue-950">
+                                <ruby>情報<rt>じょうほう</rt></ruby>モラル ＝「ネット社会で<ruby>正<rt>ただ</rt></ruby>しく<ruby>行動<rt>こうどう</rt></ruby>するための<ruby>考<rt>かんが</rt></ruby>え<ruby>方<rt>かた</rt></ruby>や<ruby>態度<rt>たいど</rt></ruby>」
+                            </h3>
+                            <p class="text-xs md:text-sm font-bold text-slate-800">
+                                パスワードやウイルス対策の仕組みだけではすべての被害を防げないため、<strong>一人ひとりがネットの仕組みを正しく理解して行動すること</strong>が大切です。
+                            </p>
+                        </div>
+
+                        <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 space-y-2">
+                            <div class="text-xs md:text-sm font-black text-slate-900">⚙️ ネット・コンピュータの3つの大きな特徴（よい面とあぶない面がある！）</div>
+                            <ul class="space-y-1.5 text-xs md:text-sm font-bold text-slate-800">
+                                <li class="bg-white p-2.5 rounded-xl border border-slate-200">
+                                    <strong>① 簡単に書きかえたりコピーしたりできる：</strong>本物とコピー・加工したものの区別がつきにくい（無断転載やうその画像に注意）。
+                                </li>
+                                <li class="bg-white p-2.5 rounded-xl border border-slate-200">
+                                    <strong>② 誰が操作しても決められた命令どおりに動く：</strong>間違えてボタンを押しても、機械は人の気持ちを察せず即座に実行してしまう。
+                                </li>
+                                <li class="bg-white p-2.5 rounded-xl border border-slate-200">
+                                    <strong>③ 距離や時間に関係なく、一瞬でやりとりできる：</strong>うわさ話や悪口も一瞬で世界中に広まり、後から取り消せない。
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- 右：中学生のインターネット利用状況グラフ（Chart.js） -->
+                    <div class="md:col-span-5 bg-white p-4 rounded-2xl border-2 border-slate-200 flex flex-col justify-between">
+                        <div>
+                            <div class="text-xs md:text-sm font-black text-slate-900">📊 中学生のインターネット利用状況（％）</div>
+                            <p class="text-[11px] font-bold text-slate-500 mt-0.5">動画・検索・ゲームなど身近な利用が多いからこそルールが大切！</p>
+                        </div>
+                        <div class="h-56 relative my-2">
+                            <canvas id="student-usage-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== SLIDE 04 / 07: 【仕組み①】ネット検索と写真投稿の注意点 ===== -->
+        <section id="slide-3" class="slide-container hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-md space-y-4">
+                <div class="border-b border-slate-200 pb-3 flex items-center justify-between">
+                    <span class="text-blue-600 font-bold tracking-wider text-sm md:text-base">SLIDE 04 / 07</span>
+                    <span class="bg-blue-50 text-blue-700 border border-blue-200 text-xs md:text-sm px-3 py-1 rounded-full font-bold">検索 ＆ 投稿の仕組み</span>
+                </div>
+                <h2 class="text-xl md:text-3xl font-black text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-magnifying-glass text-blue-600"></i> ネット<ruby>検索<rt>けんさく</rt></ruby>と写真・文章の<ruby>投稿<rt>とうこう</rt></ruby>：よい点（〇）と注意点（△）
+                </h2>
+
+                <div class="grid md:grid-cols-2 gap-4">
+                    <!-- 左：情報検索（検索サイト） -->
+                    <div class="bg-sky-50/60 border-2 border-sky-300 rounded-2xl p-4 space-y-2.5 flex flex-col justify-between">
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="bg-blue-600 text-white font-black px-3 py-1 rounded-full text-xs md:text-sm">🔍 ネット検索の仕組み</span>
+                                <span class="text-xs font-bold text-blue-800">履歴や現在地で並び替え</span>
+                            </div>
+                            <div class="bg-emerald-50 border border-emerald-300 rounded-xl p-2.5 text-xs md:text-sm font-bold text-slate-800">
+                                <span class="text-emerald-700 font-black block mb-0.5">〇 便利な点</span>
+                                調べたい言葉に関する大量の情報を一瞬で見つけられ、今いる場所に近いお店や好みの情報が出やすい。
+                            </div>
+                            <div class="bg-amber-50 border border-amber-300 rounded-xl p-2.5 text-xs md:text-sm font-bold text-slate-800 space-y-1.5">
+                                <span class="text-amber-800 font-black block">△ 注意すべき点</span>
+                                <p>・検索サイトは<strong>内容が正しいかどうかまでは保証しない</strong>（間違い・古い情報・にせサイトに注意）。</p>
+                                <p class="text-rose-950">・<strong>フィルターバブル</strong>：自分に合わないと判定された情報が出にくくなり、まるで「泡（バブル）」に包まれたように反対の意見に気づきにくくなる現象。</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 右：情報発信（SNS・ネット投稿） -->
+                    <div class="bg-indigo-50/60 border-2 border-indigo-300 rounded-2xl p-4 space-y-2.5 flex flex-col justify-between">
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="bg-indigo-600 text-white font-black px-3 py-1 rounded-full text-xs md:text-sm">📱 写真や文章の投稿の仕組み</span>
+                                <span class="text-xs font-bold text-indigo-800">スクショや転送で即拡散</span>
+                            </div>
+                            <div class="bg-emerald-50 border border-emerald-300 rounded-xl p-2.5 text-xs md:text-sm font-bold text-slate-800">
+                                <span class="text-emerald-700 font-black block mb-0.5">〇 便利な点</span>
+                                写真・動画や感想を投稿して反応をもらえたり、<strong>災害などの緊急時</strong>にも今の状況や助けを求める声をすぐ伝えられる。
+                            </div>
+                            <div class="bg-amber-50 border border-amber-300 rounded-xl p-2.5 text-xs md:text-sm font-bold text-slate-800 space-y-1.5">
+                                <span class="text-amber-800 font-black block">△ 注意すべき点</span>
+                                <p>・<strong>「友達限定（鍵アカ）」</strong>でもスクショや転送で知らない人にまで広がり、一度ネットに出るとタトゥー（入れ墨）のように二度と完全に消せない<strong>「デジタルタトゥー」</strong>になる。</p>
+                                <p>・写真の背景や制服・撮影場所のデータから<strong>学校や住所が特定</strong>されたり、<strong>うその噂</strong>が広がって社会が混乱することがある。</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== SLIDE 05 / 07: 【仕組み②】SNSの落とし穴と「なぜ学ぶと得するのか？」 ===== -->
+        <section id="slide-4" class="slide-container hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-md space-y-4">
+                <div class="border-b border-slate-200 pb-3 flex items-center justify-between">
+                    <span class="text-blue-600 font-bold tracking-wider text-sm md:text-base">SLIDE 05 / 07</span>
+                    <span class="bg-rose-50 text-rose-700 border border-rose-200 text-xs md:text-sm px-3 py-1 rounded-full font-bold">SNSの注意点 ＆ 学ぶメリット</span>
+                </div>
+                <h2 class="text-xl md:text-3xl font-black text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-lightbulb text-amber-500"></i> 動画・SNSの注意点と、仕組みを学んでおくメリット
+                </h2>
+
+                <!-- 上段：情報サービスのプラス面・マイナス面 -->
+                <div class="grid md:grid-cols-2 gap-4">
+                    <div class="bg-emerald-50/70 border-2 border-emerald-400 rounded-2xl p-3.5 text-xs md:text-sm font-bold text-slate-800">
+                        <span class="bg-emerald-600 text-white text-xs font-black px-2.5 py-0.5 rounded-full inline-block mb-1.5">〇 動画・SNSの便利な点</span>
+                        <p>・趣味や考えの似ている人を見つけて楽しくやりとりできる。</p>
+                        <p class="mt-1">・たくさんの動画から自分に合うものを見つけ、<strong>勉強や楽器・スポーツの練習</strong>に役立てられる。</p>
+                    </div>
+
+                    <div class="bg-amber-50/70 border-2 border-amber-400 rounded-2xl p-3.5 text-xs md:text-sm font-bold text-slate-800">
+                        <span class="bg-amber-600 text-white text-xs font-black px-2.5 py-0.5 rounded-full inline-block mb-1.5">△ 注意すべき点（考えの偏り・見すぎ）</span>
+                        <p class="text-rose-950">・<strong>エコーチェンバー現象</strong>：同じような考えばかりを見聞きして「自分は絶対に正しい！」と思い込み、考えが偏る現象。</p>
+                        <p class="mt-1">・睡眠や勉強より動画を見続けてしまい、<strong>使う時間を自分で止められなくなる</strong>（なりすましにも注意）。</p>
+                    </div>
+                </div>
+
+                <!-- 下段：なぜ学ぶ必要があるのか？（メリット） -->
+                <div class="bg-blue-50 border-2 border-blue-300 rounded-2xl p-4 space-y-2.5">
+                    <div class="text-sm md:text-base font-black text-blue-950 flex items-center gap-2">
+                        <i class="fa-solid fa-star text-amber-500"></i> なぜこれらの仕組みを学んでおくと良いの？（中学生にとっての3つのメリット）
+                    </div>
+                    <div class="grid md:grid-cols-3 gap-3 text-xs md:text-sm font-bold text-slate-800">
+                        <div class="bg-white p-3 rounded-xl border border-blue-200">
+                            <span class="text-blue-700 font-black block mb-1">① 自分の頭で冷静に判断できる！</span>
+                            「おすすめ機能」に流されず「今、偏った意見ばかり見ていないかな？」と気づけるようになり、うそやデマに騙されなくなります。
+                        </div>
+                        <div class="bg-white p-3 rounded-xl border border-blue-200">
+                            <span class="text-emerald-700 font-black block mb-1">② 自分や友達の未来を守れる！</span>
+                            拡散や特定のリスクを知ることで、進学や就職まで消えずに残る<strong>「デジタルタトゥー」</strong>や住所・学校がバレる被害を防げます。
+                        </div>
+                        <div class="bg-white p-3 rounded-xl border border-blue-200">
+                            <span class="text-purple-700 font-black block mb-1">③ スマホを夢や学びの味方にできる！</span>
+                            見る時間を自分でコントロールする力が身につき、睡眠不足や成績低下を防いで、好きなことや勉強に最大限活かせます。
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== SLIDE 06 / 07: 【理解度チェック】確認4択クイズ ===== -->
+        <section id="slide-5" class="slide-container hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-md space-y-6">
+                <div class="border-b border-slate-200 pb-3 flex items-center justify-between">
+                    <span class="text-blue-600 font-bold tracking-wider text-sm md:text-base">SLIDE 06 / 07</span>
+                    <span class="bg-amber-50 text-amber-800 border border-amber-200 text-xs md:text-sm px-3 py-1 rounded-full font-bold">確認クイズ</span>
+                </div>
+                <h2 class="text-2xl md:text-3xl font-black text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-clipboard-question text-blue-600"></i> 理解度チェック4択クイズ（全4問）
+                </h2>
+
+                <div id="quiz-box" class="space-y-5">
+                    <div class="flex justify-between items-center text-sm text-slate-600 border-b border-slate-200 pb-2">
+                        <span id="quiz-progress-text" class="font-bold">問題 1 / 4</span>
+                        <span id="quiz-score-live" class="font-bold text-blue-600">現在のスコア: 0 点</span>
+                    </div>
+
+                    <h3 id="quiz-question" class="text-lg md:text-2xl font-bold text-slate-900 leading-snug">
+                        質問を読み込み中...
+                    </h3>
+
+                    <div id="quiz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+
+                    <div id="quiz-explanation" class="hidden p-4 rounded-xl border-2 text-base font-medium"></div>
+
+                    <div class="text-right">
+                        <button id="quiz-next-btn" onclick="nextQuizQuestion()" class="hidden bg-blue-600 hover:bg-blue-700 text-white font-bold px-8 py-3.5 rounded-xl shadow text-base transition">
+                            次の問題へ ➔
+                        </button>
+                    </div>
+                </div>
+
+                <!-- クイズ結果画面 -->
+                <div id="quiz-result-box" class="hidden space-y-6 text-center">
+                    <div class="bg-slate-50 p-6 rounded-2xl border border-slate-200 space-y-4">
+                        <h3 class="text-2xl md:text-3xl font-bold text-slate-900">🎉 クイズ終了！結果発表</h3>
+                        <p id="quiz-final-score" class="text-3xl md:text-4xl font-black text-blue-600">4 問中 4 問 正解！ (100点)</p>
+
+                        <div class="max-w-xs mx-auto h-48 relative">
+                            <canvas id="quiz-chart"></canvas>
+                        </div>
+
+                        <p id="quiz-feedback-msg" class="text-base md:text-lg font-bold text-slate-800">素晴らしい！情報モラルとネットの仕組みをしっかり理解できていますね！</p>
+
+                        <div class="pt-2 flex flex-wrap justify-center gap-3">
+                            <button onclick="restartQuiz()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-6 py-3 rounded-xl text-base transition border border-slate-300">
+                                もう一度挑戦する
+                            </button>
+                            <button onclick="nextSlide()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-7 py-3 rounded-xl text-base transition shadow">
+                                今日のまとめ ＆ 振り返りへ進む ›
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== SLIDE 07 / 07: 【まとめ】今日の学習セルフチェック ＆ 振り返り ===== -->
+        <section id="slide-6" class="slide-container hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-md space-y-5">
+                <div class="border-b border-slate-200 pb-3 flex items-center justify-between">
+                    <span class="text-blue-600 font-bold tracking-wider text-sm md:text-base">SLIDE 07 / 07</span>
+                    <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs md:text-sm px-3 py-1 rounded-full font-bold">まとめ ＆ 振り返り</span>
+                </div>
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <h2 class="text-2xl md:text-3xl font-black text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-flag-checkered text-emerald-600"></i> 今日のまとめ ＆ 振り返りチェック
+                    </h2>
+                    <button type="button" onclick="goToSlide(0)" class="bg-blue-600 hover:bg-blue-700 text-white font-black px-4 py-2.5 rounded-xl shadow transition flex items-center gap-2 text-xs md:text-sm shrink-0">
+                        <i class="fa-solid fa-rotate-left"></i> 最初のスライドへ戻る
+                    </button>
+                </div>
+
+                <!-- 今日の3大ポイント -->
+                <div class="grid md:grid-cols-3 gap-3.5">
+                    <div class="bg-blue-50/60 border-2 border-blue-200 p-3.5 rounded-2xl space-y-1">
+                        <span class="bg-blue-600 text-white text-xs font-black px-2.5 py-0.5 rounded-full">まとめ ①</span>
+                        <h3 class="font-black text-slate-900 text-base">情報モラルとネットの3つの特徴</h3>
+                        <p class="text-xs md:text-sm text-slate-700 leading-relaxed">
+                            機械の対策だけではすべての被害を防げないため、<strong>一人ひとりの正しい考え方や態度（情報モラル）</strong>を持ち、よい面とあぶない面の両方を考えて使おう。
+                        </p>
+                    </div>
+                    <div class="bg-amber-50/60 border-2 border-amber-200 p-3.5 rounded-2xl space-y-1">
+                        <span class="bg-amber-500 text-white text-xs font-black px-2.5 py-0.5 rounded-full">まとめ ②</span>
+                        <h3 class="font-black text-slate-900 text-base">フィルターバブルとエコーチェンバー</h3>
+                        <p class="text-xs md:text-sm text-slate-700 leading-relaxed">
+                            自分の好みの情報ばかりが表示される仕組みを知り、<strong>ちがう意見にも目を向けること</strong>で偏った思い込みやうわさ話への加担を防げます。
+                        </p>
+                    </div>
+                    <div class="bg-emerald-50/60 border-2 border-emerald-200 p-3.5 rounded-2xl space-y-1">
+                        <span class="bg-emerald-600 text-white text-xs font-black px-2.5 py-0.5 rounded-full">まとめ ③</span>
+                        <h3 class="font-black text-slate-900 text-base">デジタルタトゥーと時間の管理</h3>
+                        <p class="text-xs md:text-sm text-slate-700 leading-relaxed">
+                            投稿する前に<strong>「自分・友達・みんな」</strong>への影響を想像し、二度と消えない記録を残さないよう気をつけ、使う時間を自分で決めよう。
+                        </p>
+                    </div>
+                </div>
+
+                <!-- タップして完了できるセルフチェックリスト -->
+                <div class="bg-slate-50 p-4 rounded-2xl border-2 border-slate-200 space-y-2.5">
+                    <p class="text-xs md:text-sm font-bold text-slate-700">
+                        👇 今日の学習を振り返り、できるようになった項目を<strong>タップしてチェック</strong>しよう！
+                    </p>
+                    <div class="grid sm:grid-cols-2 gap-2.5" id="checklist-grid">
+                        <button type="button" onclick="toggleCheckItem(this)" class="check-item text-left bg-white hover:bg-emerald-50 border-2 border-slate-300 rounded-xl p-3 font-bold text-slate-800 flex items-center gap-3 transition text-xs md:text-sm">
+                            <i class="fa-regular fa-square text-xl text-slate-400 check-icon"></i>
+                            <span>① ネット社会で正しく行動するための「情報モラル」の意味を説明できる</span>
+                        </button>
+                        <button type="button" onclick="toggleCheckItem(this)" class="check-item text-left bg-white hover:bg-emerald-50 border-2 border-slate-300 rounded-xl p-3 font-bold text-slate-800 flex items-center gap-3 transition text-xs md:text-sm">
+                            <i class="fa-regular fa-square text-xl text-slate-400 check-icon"></i>
+                            <span>② フィルターバブルとエコーチェンバー現象の仕組みと注意点がわかった</span>
+                        </button>
+                        <button type="button" onclick="toggleCheckItem(this)" class="check-item text-left bg-white hover:bg-emerald-50 border-2 border-slate-300 rounded-xl p-3 font-bold text-slate-800 flex items-center gap-3 transition text-xs md:text-sm">
+                            <i class="fa-regular fa-square text-xl text-slate-400 check-icon"></i>
+                            <span>③ 一度ネットに出ると消せない「デジタルタトゥー」や特定被害の危険を理解した</span>
+                        </button>
+                        <button type="button" onclick="toggleCheckItem(this)" class="check-item text-left bg-white hover:bg-emerald-50 border-2 border-slate-300 rounded-xl p-3 font-bold text-slate-800 flex items-center gap-3 transition text-xs md:text-sm">
+                            <i class="fa-regular fa-square text-xl text-slate-400 check-icon"></i>
+                            <span>④ 「自分・友達・みんな」への影響を考え、ネットを上手に使いこなす決意ができた</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 次の学習・日常実践への導線バナー -->
+                <div class="bg-gradient-to-r from-blue-600 via-sky-600 to-indigo-600 text-white rounded-2xl p-5 shadow-lg border-2 border-blue-400 flex flex-col md:flex-row items-center justify-between gap-4">
+                    <div class="space-y-1 text-center md:text-left">
+                        <div class="inline-block bg-amber-400 text-slate-950 text-xs font-black px-3 py-0.5 rounded-full">
+                            🚀 今日の学習完了！次のステップへ
+                        </div>
+                        <h3 class="text-lg md:text-2xl font-black tracking-tight">
+                            今日学んだ「ネットの仕組みと情報モラル」を、毎日のスマホ・PC利用で実践しよう！
+                        </h3>
+                        <p class="text-xs md:text-sm text-blue-100 font-bold">
+                            復習したいスライドがある場合は、右上の目次メニューまたは「最初のスライドへ戻る」からいつでも確認できます。
+                        </p>
+                    </div>
+                    <button type="button" onclick="goToSlide(0)" class="bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 font-black px-6 py-4 rounded-2xl shadow-xl border-2 border-white text-base md:text-lg transition flex items-center gap-2.5 shrink-0">
+                        <i class="fa-solid fa-house text-xl text-blue-700"></i>
+                        <span>最初のスライドへ戻る</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== 固定フッター ==================== -->
+    <footer class="bg-white/95 backdrop-blur border-t-2 border-slate-200 px-4 py-3 sticky bottom-0 z-40 shadow-md">
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+            <button id="prev-btn" onclick="prevSlide()" class="bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-800 font-bold px-5 py-3.5 rounded-xl text-base border-2 border-slate-300 transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2 shrink-0">
+                <i class="fa-solid fa-chevron-left"></i> <span>前へ</span>
+            </button>
+
+            <div class="flex-1 max-w-md mx-2">
+                <div class="flex justify-between text-xs md:text-sm text-slate-600 font-bold mb-1">
+                    <span>学習の進み具合</span>
+                    <span id="slide-num-indicator">1 / 7</span>
+                </div>
+                <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+                    <div id="progress-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-300" style="width: 14.3%;"></div>
+                </div>
+            </div>
+
+            <button id="next-btn" onclick="nextSlide()" class="bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-black px-8 md:px-10 py-3.5 rounded-xl text-base md:text-lg transition shadow-lg flex items-center gap-2 shrink-0">
+                <span>次へ</span> <i class="fa-solid fa-chevron-right"></i>
+            </button>
+            <button id="footer-restart-btn" onclick="goToSlide(0)" class="hidden bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 font-black px-6 md:px-8 py-3.5 rounded-xl text-base md:text-lg transition shadow-lg border-2 border-amber-500 items-center gap-2 shrink-0">
+                <i class="fa-solid fa-rotate-left"></i> <span>最初へ戻る</span>
+            </button>
+        </div>
+    </footer>
+
+    <!-- ==================== JavaScript メインロジック ==================== -->
+    <script>
+        // ---------- 1. スライド切り替えロジック (全7スライド) ----------
+        let currentSlide = 0;
+        const totalSlides = 7;
+
+        function goToSlide(index) {
+            if (index >= 0 && index < totalSlides) {
+                currentSlide = index;
+                updateSlideUI();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function updateSlideUI() {
+            for (let i = 0; i < totalSlides; i++) {
+                const slide = document.getElementById(`slide-${i}`);
+                if (slide) {
+                    slide.classList.add('hidden');
+                    slide.classList.remove('slide-active');
+                }
+            }
+
+            const activeSlide = document.getElementById(`slide-${currentSlide}`);
+            if (activeSlide) {
+                activeSlide.classList.remove('hidden');
+                setTimeout(() => activeSlide.classList.add('slide-active'), 10);
+            }
+
+            document.getElementById('slide-select').value = currentSlide;
+            document.getElementById('slide-num-indicator').innerText = `${currentSlide + 1} / ${totalSlides}`;
+            const progressPercent = ((currentSlide + 1) / totalSlides) * 100;
+            document.getElementById('progress-bar').style.width = `${progressPercent}%`;
+
+            document.getElementById('prev-btn').disabled = (currentSlide === 0);
+
+            const nextBtn = document.getElementById('next-btn');
+            const restartBtn = document.getElementById('footer-restart-btn');
+            if (currentSlide === totalSlides - 1) {
+                nextBtn.classList.add('hidden');
+                restartBtn.classList.remove('hidden');
+                restartBtn.classList.add('flex');
+            } else {
+                nextBtn.classList.remove('hidden');
+                restartBtn.classList.add('hidden');
+                restartBtn.classList.remove('flex');
+            }
+
+            // グラフの描画タイミング制御
+            if (currentSlide === 2 && !studentUsageChartInstance) {
+                initStudentUsageChart();
+            }
+        }
+
+        function nextSlide() {
+            if (currentSlide < totalSlides - 1) {
+                currentSlide++;
+                updateSlideUI();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function prevSlide() {
+            if (currentSlide > 0) {
+                currentSlide--;
+                updateSlideUI();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+            if (e.key === 'ArrowRight') nextSlide();
+            if (e.key === 'ArrowLeft') prevSlide();
+        });
+
+        document.getElementById('slide-select').addEventListener('change', (e) => {
+            currentSlide = parseInt(e.target.value, 10);
+            updateSlideUI();
+        });
+
+        document.getElementById('fullscreen-btn').addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            } else if (document.exitFullscreen) {
+                document.exitFullscreen();
+            }
+        });
+
+
+        // ---------- 2. Slide 3: 中学生のインターネット利用状況グラフ（Chart.js） ----------
+        let studentUsageChartInstance = null;
+
+        function initStudentUsageChart() {
+            const ctx = document.getElementById('student-usage-chart');
+            if (!ctx) return;
+            studentUsageChartInstance = new Chart(ctx.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: [
+                        '動画を見る',
+                        '調べもの（検索）',
+                        'ゲームをする',
+                        '趣味・娯楽の情報',
+                        '音楽を聴く',
+                        '勉強に利用する',
+                        '友だちと連絡する'
+                    ],
+                    datasets: [{
+                        label: '利用率（％）',
+                        data: [91.3, 81.9, 81.1, 79.4, 79.0, 69.0, 65.0],
+                        backgroundColor: [
+                            '#2563eb',
+                            '#3b82f6',
+                            '#3b82f6',
+                            '#60a5fa',
+                            '#60a5fa',
+                            '#10b981',
+                            '#f59e0b'
+                        ],
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: { font: { size: 10, weight: 'bold' } }
+                        },
+                        y: {
+                            ticks: { font: { family: 'Noto Sans JP', size: 10, weight: 'bold' } }
+                        }
+                    }
+                }
+            });
+        }
+
+
+        // ---------- 3. Slide 6: 理解度チェック4択クイズ ----------
+        const QUIZ_DATA = [
+            {
+                question: "【問1】 ネット社会で正しく行動するための「考え方や態度」のことを何といいますか？",
+                options: [
+                    "1. フィルターバブル",
+                    "2. 情報モラル",
+                    "3. エコーチェンバー現象",
+                    "4. デジタルタトゥー"
+                ],
+                answer: 1,
+                explanation: "機械やパスワードの対策だけではすべての被害を防げないため、一人ひとりが持つべき「ネット社会で正しく行動するための考え方や態度」を情報モラルといいます！",
+                hint: "スライド3の「重要キーワード」を確認しよう！"
+            },
+            {
+                question: "【問2】 ネット検索やSNSで、自分に合わないと判定された情報が出にくくなり、まるで泡（バブル）に包まれたように反対の意見に気づきにくくなる現象を何といいますか？",
+                options: [
+                    "1. データのコピー",
+                    "2. デジタルタトゥー",
+                    "3. フィルターバブル",
+                    "4. サイト内検索"
+                ],
+                answer: 2,
+                explanation: "検索履歴や好みに合わせて情報が選ばれることで、まるで泡（バブル）の中に閉じ込められたように異なる意見が見えなくなる現象を「フィルターバブル」といいます！",
+                hint: "スライド4の「🔍 ネット検索の仕組み」の注意点を見てみよう！"
+            },
+            {
+                question: "【問3】 SNSなどで同じような考えばかりを見聞きするようになり、「自分は絶対に正しい！」と思い込んだり考えが偏ったりする現象を何といいますか？",
+                options: [
+                    "1. エコーチェンバー現象",
+                    "2. データの書きかえ",
+                    "3. 個人情報の特定",
+                    "4. パスワード保護"
+                ],
+                answer: 0,
+                explanation: "閉じた部屋で自分の声が反響（エコー）して返ってくるように、似た意見ばかりを見聞きして考えが偏ってしまう現象を「エコーチェンバー現象」といいます！",
+                hint: "スライド5の「△ 注意すべき点」を確認しよう！"
+            },
+            {
+                question: "【問4】 インターネットでの投稿や利用について、最も正しい行動はどれでしょう？",
+                options: [
+                    "1. 「友達限定（鍵アカ）」にしておけば、他の人に広がることは絶対にないので何を載せても安心だ",
+                    "2. 検索結果の一番上に出た情報は、検索サイトが正しさを保証しているので確認しなくてよい",
+                    "3. 一度ネットに出ると消せない「デジタルタトゥー」や特定被害を防ぐため、「自分・友達・みんな」への影響を考えて投稿する",
+                    "4. 災害時は急いでいるので、うわさ話であっても確かめずにすぐ広めたほうがよい"
+                ],
+                answer: 2,
+                explanation: "鍵アカでもスクリーンショット等で広がり「デジタルタトゥー」として残る危険があります。投稿前に「自分・友達・みんな」への影響を必ず確認しましょう！",
+                hint: "スライド4・5の注意点を思い出そう！"
+            }
+        ];
+
+        let currentQuizIdx = 0;
+        let quizScore = 0;
+        let quizChartInstance = null;
+
+        function loadQuizQuestion() {
+            const quiz = QUIZ_DATA[currentQuizIdx];
+            document.getElementById('quiz-progress-text').innerText = `問題 ${currentQuizIdx + 1} / ${QUIZ_DATA.length}`;
+            document.getElementById('quiz-score-live').innerText = `現在のスコア: ${quizScore * 25} 点`;
+            document.getElementById('quiz-question').innerText = quiz.question;
+
+            const optionsBox = document.getElementById('quiz-options');
+            optionsBox.innerHTML = '';
+
+            const explanationEl = document.getElementById('quiz-explanation');
+            explanationEl.className = 'hidden p-4 rounded-xl border-2 text-base font-medium';
+            document.getElementById('quiz-next-btn').classList.add('hidden');
+
+            quiz.options.forEach((optText, optIdx) => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full text-left bg-slate-50 hover:bg-blue-50 active:scale-98 text-slate-900 font-bold p-4 rounded-xl border-2 border-slate-300 hover:border-blue-500 transition flex items-center justify-between group shadow-sm text-base';
+                btn.innerHTML = `<span>${optText}</span><i class="fa-solid fa-chevron-right text-sm text-blue-600 group-hover:translate-x-1 transition-transform"></i>`;
+                btn.onclick = () => answerQuiz(optIdx);
+                optionsBox.appendChild(btn);
+            });
+        }
+
+        function answerQuiz(selectedOptionIdx) {
+            const quiz = QUIZ_DATA[currentQuizIdx];
+            const explanationEl = document.getElementById('quiz-explanation');
+            const optionsBox = document.getElementById('quiz-options');
+
+            const buttons = optionsBox.querySelectorAll('button');
+            buttons.forEach((btn, idx) => {
+                btn.disabled = true;
+                if (idx === quiz.answer) {
+                    btn.classList.add('border-emerald-500', 'bg-emerald-50');
+                }
+            });
+
+            if (selectedOptionIdx === quiz.answer) {
+                quizScore++;
+                explanationEl.innerHTML = `⭕ <strong>大正解！</strong> ${quiz.explanation}`;
+                explanationEl.className = 'p-4 rounded-xl border-2 text-base font-bold bg-emerald-50 border-emerald-400 text-emerald-950 block';
+            } else {
+                explanationEl.innerHTML = `💡 <strong>惜しい！ヒント：</strong> ${quiz.hint}<br><span class="text-sm font-normal mt-1 inline-block">（正解は「${quiz.options[quiz.answer]}」です。${quiz.explanation}）</span>`;
+                explanationEl.className = 'p-4 rounded-xl border-2 text-base font-bold bg-amber-50 border-amber-400 text-amber-950 block';
+            }
+
+            document.getElementById('quiz-score-live').innerText = `現在のスコア: ${quizScore * 25} 点`;
+            document.getElementById('quiz-next-btn').classList.remove('hidden');
+        }
+
+        function nextQuizQuestion() {
+            currentQuizIdx++;
+            if (currentQuizIdx < QUIZ_DATA.length) {
+                loadQuizQuestion();
+            } else {
+                showQuizResult();
+            }
+        }
+
+        function showQuizResult() {
+            document.getElementById('quiz-box').classList.add('hidden');
+            const resultBox = document.getElementById('quiz-result-box');
+            resultBox.classList.remove('hidden');
+
+            const finalScorePercent = (quizScore / QUIZ_DATA.length) * 100;
+            document.getElementById('quiz-final-score').innerText = `${QUIZ_DATA.length} 問中 ${quizScore} 問 正解！ (${finalScorePercent}点)`;
+
+            const msgEl = document.getElementById('quiz-feedback-msg');
+            if (finalScorePercent === 100) {
+                msgEl.innerText = "パーフェクト！情報モラルとネットの仕組みをしっかりマスターしました！";
+            } else if (finalScorePercent >= 50) {
+                msgEl.innerText = "ナイスチャレンジ！解説を振り返れば知識がバッチリ定着します！";
+            } else {
+                msgEl.innerText = "最後まで挑戦できましたね！もう一度チャレンジして満点を目指そう！";
+            }
+
+            if (finalScorePercent >= 75 && typeof confetti === 'function') {
+                confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+            }
+
+            renderResultChart(quizScore, QUIZ_DATA.length - quizScore);
+        }
+
+        function renderResultChart(correctCount, wrongCount) {
+            const ctxChart = document.getElementById('quiz-chart').getContext('2d');
+            if (quizChartInstance) quizChartInstance.destroy();
+
+            quizChartInstance = new Chart(ctxChart, {
+                type: 'doughnut',
+                data: {
+                    labels: ['正解', 'もう一度確認'],
+                    datasets: [{
+                        data: [correctCount, wrongCount],
+                        backgroundColor: ['#2563eb', '#cbd5e1'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#0f172a', font: { family: 'Noto Sans JP', weight: 'bold', size: 13 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function restartQuiz() {
+            currentQuizIdx = 0;
+            quizScore = 0;
+            document.getElementById('quiz-result-box').classList.add('hidden');
+            document.getElementById('quiz-box').classList.remove('hidden');
+            loadQuizQuestion();
+        }
+
+
+        // ---------- 4. Slide 7: セルフチェックリスト ----------
+        function toggleCheckItem(btn) {
+            const icon = btn.querySelector('.check-icon');
+            const isChecked = btn.classList.contains('border-emerald-500');
+            if (isChecked) {
+                btn.classList.remove('border-emerald-500', 'bg-emerald-50', 'text-emerald-950');
+                btn.classList.add('border-slate-300', 'bg-white', 'text-slate-800');
+                icon.className = 'fa-regular fa-square text-xl text-slate-400 check-icon';
+            } else {
+                btn.classList.remove('border-slate-300', 'bg-white', 'text-slate-800');
+                btn.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-950');
+                icon.className = 'fa-solid fa-square-check text-xl text-emerald-600 check-icon';
+            }
+        }
+
+
+        // ---------- 初期化処理 ----------
+        window.onload = function() {
+            updateSlideUI();
+            loadQuizQuestion();
+        };
+    </script>
+</body>
+</html>
